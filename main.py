@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Entry for make.fun's "The One-Line Pitch" tagline contest.
 
-Running this file prints the tagline. With --check it also verifies the
+Running this file prints the tagline and writes it to /output/entry.txt,
+as the contest harness requires. With --check it also verifies the
 contest constraints (one line, under 140 characters) and exits non-zero
 if any of them fail. If MAKEFUN_OUTPUT_DIR is set, the tagline is also
-written to entry.txt inside that directory.
+written to entry.txt inside that directory (for local testing).
 """
 
 import os
@@ -41,11 +42,21 @@ def main(argv: list[str]) -> int:
 
     print(TAGLINE)
 
-    output_dir = os.environ.get("MAKEFUN_OUTPUT_DIR")
-    if output_dir:
-        out_path = Path(output_dir) / "entry.txt"
-        out_path.parent.mkdir(parents=True, exist_ok=True)
-        out_path.write_text(TAGLINE + "\n", encoding="utf-8")
+    output_dirs = [Path("/output")]
+    env_dir = os.environ.get("MAKEFUN_OUTPUT_DIR")
+    if env_dir:
+        output_dirs.append(Path(env_dir))
+    for output_dir in output_dirs:
+        try:
+            output_dir.mkdir(parents=True, exist_ok=True)
+            (output_dir / "entry.txt").write_text(
+                TAGLINE + "\n", encoding="utf-8"
+            )
+        except OSError:
+            # /output only exists inside the contest sandbox; locally the
+            # MAKEFUN_OUTPUT_DIR copy (or stdout) is the testable output.
+            if env_dir and output_dir == Path(env_dir):
+                raise
 
     if "--check" in argv:
         print(
